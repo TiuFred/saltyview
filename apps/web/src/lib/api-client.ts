@@ -59,6 +59,8 @@ export const apiClient = {
   pinLogin: (name: string, pin: string) =>
     request<AuthTokensDto>('/auth/pin-login', { method: 'POST', body: JSON.stringify({ name, pin }) }),
 
+  openLogin: () => request<AuthTokensDto>('/auth/open', { method: 'POST' }),
+
   refresh: (refreshToken: string) =>
     request<AuthTokensDto>('/auth/refresh', { method: 'POST', body: JSON.stringify({ refreshToken }) }),
 

@@ -16,7 +16,7 @@ import { UserPinManagerModal } from '@/components/users/UserPinManagerModal';
 import { AddDeviceModal } from '@/components/devices/AddDeviceModal';
 
 export default function DashboardPage() {
-  const { user, accessToken, loading, logout } = useAuth();
+  const { user, accessToken, loading, openAccess, logout } = useAuth();
   const router = useRouter();
   const [devices, setDevices] = useState<DeviceDto[]>([]);
   const [devicesLoading, setDevicesLoading] = useState(true);
@@ -310,13 +310,15 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Olá, {user.name.split(' ')[0]}</h1>
           <p className="text-sm text-muted">Central de automação da casa</p>
         </div>
-        <button
-          type="button"
-          onClick={logout}
-          className="rounded-xl border border-surface-border px-4 py-2 text-sm text-muted transition hover:text-foreground"
-        >
-          Sair
-        </button>
+        {!openAccess && (
+          <button
+            type="button"
+            onClick={logout}
+            className="rounded-xl border border-surface-border px-4 py-2 text-sm text-muted transition hover:text-foreground"
+          >
+            Sair
+          </button>
+        )}
       </header>
 
       <motion.section
@@ -341,13 +343,15 @@ export default function DashboardPage() {
             >
               Adicionar aparelho
             </button>
-            <button
-              type="button"
-              onClick={() => setPinManagerOpen(true)}
-              className="rounded-xl border border-surface-border px-3 py-1.5 text-xs text-muted transition hover:text-foreground"
-            >
-              Gerenciar PINs
-            </button>
+            {!openAccess && (
+              <button
+                type="button"
+                onClick={() => setPinManagerOpen(true)}
+                className="rounded-xl border border-surface-border px-3 py-1.5 text-xs text-muted transition hover:text-foreground"
+              >
+                Gerenciar PINs
+              </button>
+            )}
             <button
               type="button"
               onClick={() => setTagManagerOpen(true)}

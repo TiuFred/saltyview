@@ -1,4 +1,8 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService, type JwtSignOptions } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
@@ -81,6 +85,19 @@ export class AuthService {
 
     await this.attempts.reset(attemptKey);
     return this.usersService.toAuthenticatedUser(user);
+  }
+
+  async openAccess(): Promise<AuthTokensDto> {
+    if (this.config.get<string>('OPEN_ACCESS') !== 'true') {
+      throw new ForbiddenException('Acesso sem PIN desativado');
+    }
+
+    const admin = await this.usersService.findAdminUser();
+    if (!admin) {
+      throw new UnauthorizedException('Usuário não encontrado');
+    }
+
+    return this.issueTokens(this.usersService.toAuthenticatedUser(admin));
   }
 
   issueTokens(user: AuthenticatedUserDto): AuthTokensDto {

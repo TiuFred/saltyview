@@ -110,6 +110,18 @@ describe('AuthService', () => {
     });
   });
 
+  describe('openAccess', () => {
+    it('recusa quando OPEN_ACCESS não está ligado', async () => {
+      await expect(authService.openAccess()).rejects.toThrow('Acesso sem PIN desativado');
+    });
+
+    it('emite tokens do admin quando OPEN_ACCESS=true', async () => {
+      config.get.mockReturnValueOnce('true');
+      usersService.findAdminUser.mockResolvedValueOnce(user);
+      await expect(authService.openAccess()).resolves.toHaveProperty('accessToken');
+    });
+  });
+
   describe('issueTokens / refresh', () => {
     it('issues an access and refresh token that round-trip through refresh()', async () => {
       const tokens = authService.issueTokens({

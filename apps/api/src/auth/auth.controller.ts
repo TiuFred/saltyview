@@ -32,6 +32,13 @@ export class AuthController {
     return this.usersService.listUsers();
   }
 
+  // Modo sem PIN: com OPEN_ACCESS=true, quem abrir o site entra como administrador.
+  @Post('open')
+  @HttpCode(HttpStatus.OK)
+  openAccess() {
+    return this.authService.openAccess();
+  }
+
   @Post('login')
   @HttpCode(HttpStatus.OK)
   async login(@Body() dto: LoginDto) {

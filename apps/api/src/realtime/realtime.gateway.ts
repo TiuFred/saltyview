@@ -12,7 +12,7 @@ import { WS_EVENTS, type DeviceStateUpdatedEvent } from '@casa/shared-types';
 
 @Injectable()
 @WebSocketGateway({
-  cors: { origin: process.env.CORS_ORIGIN ?? 'http://localhost:3000' },
+  cors: { origin: (process.env.CORS_ORIGIN ?? 'http://localhost:3000').split(',') },
 })
 export class RealtimeGateway implements OnGatewayConnection {
   private readonly logger = new Logger(RealtimeGateway.name);

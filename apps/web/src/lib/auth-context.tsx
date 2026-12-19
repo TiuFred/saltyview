@@ -8,6 +8,7 @@ interface AuthContextValue {
   user: AuthenticatedUserDto | null;
   accessToken: string | null;
   loading: boolean;
+  openAccess: boolean;
   login: (name: string, pin: string) => Promise<void>;
   logout: () => void;
 }
@@ -21,26 +22,47 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthenticatedUserDto | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [openAccess, setOpenAccess] = useState(false);
 
   useEffect(() => {
-    const storedAccess = localStorage.getItem(ACCESS_TOKEN_KEY);
-    if (!storedAccess) {
-      setLoading(false);
-      return;
-    }
+    async function restore() {
+      // Modo sem PIN: se a API liberar, entra direto.
+      try {
+        const tokens = await apiClient.openLogin();
+        setUser(await apiClient.me(tokens.accessToken));
+        setAccessToken(tokens.accessToken);
+        setOpenAccess(true);
+        return;
+      } catch {
+        // acesso sem PIN desligado: segue com a sessão salva
+      }
 
-    apiClient
-      .me(storedAccess)
-      .then((profile) => {
-        setUser(profile);
+      const storedAccess = localStorage.getItem(ACCESS_TOKEN_KEY);
+      if (!storedAccess) return;
+
+      try {
+        setUser(await apiClient.me(storedAccess));
         setAccessToken(storedAccess);
-      })
-      .catch(() => {
+      } catch {
         localStorage.removeItem(ACCESS_TOKEN_KEY);
         localStorage.removeItem(REFRESH_TOKEN_KEY);
-      })
-      .finally(() => setLoading(false));
+      }
+    }
+
+    restore().finally(() => setLoading(false));
   }, []);
+
+  // O token de acesso dura 15 minutos; no modo sem PIN ele é renovado antes disso.
+  useEffect(() => {
+    if (!openAccess) return;
+    const timer = setInterval(() => {
+      apiClient
+        .openLogin()
+        .then((tokens) => setAccessToken(tokens.accessToken))
+        .catch(() => undefined);
+    }, 10 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [openAccess]);
 
   const login = useCallback(async (name: string, pin: string) => {
     const tokens = await apiClient.pinLogin(name, pin);
@@ -59,7 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, accessToken, loading, login, logout }}>
+    <AuthContext.Provider value={{ user, accessToken, loading, openAccess, login, logout }}>
       {children}
     </AuthContext.Provider>
   );
