@@ -28,7 +28,6 @@ describe('DevicesService', () => {
   const unlinkedDevice = { ...linkedDevice, id: 'device-ac', externalId: null };
 
   const prisma = { device: { findMany: jest.fn(), findUnique: jest.fn(), findFirst: jest.fn(), create: jest.fn(), update: jest.fn() } };
-  const redis = { getJson: jest.fn(), setJson: jest.fn() };
   const logs = { record: jest.fn() };
   const realtime = { emitDeviceStateUpdated: jest.fn() };
   const provider = {
@@ -52,7 +51,6 @@ describe('DevicesService', () => {
     providers.get = jest.fn(() => provider) as never;
     service = new DevicesService(
       prisma as never,
-      redis as never,
       logs as never,
       realtime as never,
       providers as never,

@@ -12,9 +12,6 @@ services:
       # Preencha no dashboard do Render após criar o banco no Neon
       - key: DATABASE_URL
         sync: false
-      # Preencha no dashboard do Render após criar o banco no Upstash
-      - key: REDIS_URL
-        sync: false
       # URL do frontend publicado no Vercel (ex: https://casa-web.vercel.app)
       - key: CORS_ORIGIN
         sync: false

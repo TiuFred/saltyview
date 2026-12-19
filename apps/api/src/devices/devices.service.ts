@@ -18,7 +18,6 @@ import type {
 } from '@casa/shared-types';
 import { ProviderCommandError } from '@casa/device-contracts';
 import { PrismaService } from '../prisma/prisma.service';
-import { RedisService } from '../redis/redis.service';
 import { LogsService } from '../logs/logs.service';
 import { RealtimeGateway } from '../realtime/realtime.gateway';
 import { DeviceProviderRegistry } from './device-provider.registry';
@@ -30,7 +29,6 @@ const WITH_TAGS = { include: { tags: true, turnedOnByUser: true } } satisfies Pr
 export class DevicesService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly redis: RedisService,
     private readonly logs: LogsService,
     private readonly realtime: RealtimeGateway,
     private readonly providers: DeviceProviderRegistry,
@@ -176,7 +174,6 @@ export class DevicesService {
         ...WITH_TAGS,
       });
 
-      await this.redis.setJson(`device:${id}:state`, state);
       await this.logs.record(id, userId, command.type, {
         command,
         resultState: state,
@@ -222,7 +219,6 @@ export class DevicesService {
         ...WITH_TAGS,
       });
 
-      await this.redis.setJson(`device:${id}:state`, state);
 
       const dto = toDeviceDto(updated);
       this.realtime.emitDeviceStateUpdated({

@@ -31,6 +31,15 @@ model User {
   @@map("users")
 }
 
+// Contador de tentativas de login por conta, para frear força bruta no PIN.
+model LoginAttempt {
+  key         String   @id
+  count       Int      @default(1)
+  windowStart DateTime @default(now())
+
+  @@map("login_attempts")
+}
+
 model Room {
   id        String   @id @default(uuid())
   name      String

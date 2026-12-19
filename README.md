@@ -27,7 +27,7 @@ casa/
 └── docker-compose.yml
 ```
 
-- **Backend**: NestJS, PostgreSQL (via Prisma), Redis (cache de estado/sessão), WebSocket (Socket.IO)
+- **Backend**: NestJS, PostgreSQL (via Prisma), WebSocket (Socket.IO)
   para atualização de estado em tempo real, JWT (access + refresh) para autenticação.
 - **Integrações**: cada fabricante tem um adapter isolado atrás da interface `DeviceProvider`
   (`packages/device-contracts`), então trocar/adicionar um fabricante não exige tocar no domínio de
@@ -41,7 +41,7 @@ casa/
 ## Pré-requisitos
 
 - Node.js 22+
-- Docker + Docker Compose (recomendado) **ou** PostgreSQL 16 e Redis instalados localmente
+- Docker + Docker Compose (recomendado) **ou** PostgreSQL 16 instalado localmente
 - Um Personal Access Token do [SmartThings](https://account.smartthings.com/tokens)
 - Um Personal Access Token do [LG ThinQ Developer Site](https://smartsolution.developer.lge.com) (ThinQ Connect)
 
@@ -82,7 +82,7 @@ docker compose exec api npm run prisma:seed
 ```bash
 npm install
 
-# Suba Postgres e Redis por conta própria (ex: via Homebrew) e ajuste DATABASE_URL/REDIS_URL no .env
+# Suba o Postgres por conta própria (ex: via Homebrew) e ajuste DATABASE_URL no .env
 
 npm run prisma:migrate -- --name init
 npm run prisma:seed

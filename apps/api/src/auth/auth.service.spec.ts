@@ -33,6 +33,8 @@ describe('AuthService', () => {
     get: jest.fn((key: string, fallback?: string) => (key === 'SEED_ADMIN_PIN' ? ' "0000" ' : fallback)),
   };
 
+  const attempts = { consume: jest.fn(), reset: jest.fn() };
+
   let authService: AuthService;
 
   beforeEach(() => {
@@ -41,6 +43,7 @@ describe('AuthService', () => {
       usersService as never,
       new JwtService({}),
       config as never,
+      attempts as never,
     );
   });
 
@@ -94,6 +97,16 @@ describe('AuthService', () => {
       usersService.isAdminAlias.mockReturnValueOnce(true);
       usersService.findAdminUser.mockResolvedValueOnce({ ...user, pinHash: bcrypt.hashSync('1234', 10) });
       await expect(authService.validatePinCredentials('Administrador', '9999')).rejects.toThrow(UnauthorizedException);
+    });
+  });
+
+  describe('limite de tentativas', () => {
+    it('não confere o PIN quando a conta está bloqueada', async () => {
+      usersService.isAdminAlias.mockReturnValueOnce(true);
+      attempts.consume.mockRejectedValueOnce(new Error('bloqueado'));
+      await expect(authService.validatePinCredentials('adm', '0000')).rejects.toThrow('bloqueado');
+      expect(usersService.ensureConfiguredAdminAccount).not.toHaveBeenCalled();
+      expect(attempts.consume).toHaveBeenCalledWith('pin:admin');
     });
   });
 

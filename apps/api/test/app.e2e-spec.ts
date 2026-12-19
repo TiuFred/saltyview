@@ -6,7 +6,6 @@ import { App } from 'supertest/types';
 import type { AuthTokensDto, DeviceDto } from '@casa/shared-types';
 import { AppModule } from '../src/app.module';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { RedisService } from '../src/redis/redis.service';
 import { SmartThingsProvider } from '../src/integrations/smartthings/smartthings.provider';
 import { LgThinqProvider } from '../src/integrations/lg-thinq/lg-thinq.provider';
 import { RealtimeGateway } from '../src/realtime/realtime.gateway';
@@ -32,6 +31,7 @@ describe('App (e2e)', () => {
     online: false,
     createdAt: new Date(),
     updatedAt: new Date(),
+    tags: [],
   };
 
   const unlinkedDevice = {
@@ -42,12 +42,15 @@ describe('App (e2e)', () => {
   };
 
   const prismaMock = {
+    loginAttempt: {
+      deleteMany: jest.fn(),
+      upsert: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     user: { findUnique: jest.fn() },
     device: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
     deviceLog: { create: jest.fn(), findMany: jest.fn() },
   };
 
-  const redisMock = { getJson: jest.fn(), setJson: jest.fn() };
   const smartThingsMock = {
     providerType: 'SMARTTHINGS',
     fetchState: jest.fn(),
@@ -68,8 +71,6 @@ describe('App (e2e)', () => {
     })
       .overrideProvider(PrismaService)
       .useValue(prismaMock)
-      .overrideProvider(RedisService)
-      .useValue(redisMock)
       .overrideProvider(SmartThingsProvider)
       .useValue(smartThingsMock)
       .overrideProvider(LgThinqProvider)
