@@ -12,6 +12,7 @@ import { TVCard } from '@/components/devices/TVCard';
 import { ACCard } from '@/components/devices/ACCard';
 import { TagFilterBar } from '@/components/tags/TagFilterBar';
 import { TagManagerModal } from '@/components/tags/TagManagerModal';
+import { AdminAccess } from '@/components/users/AdminAccess';
 import { UserPinManagerModal } from '@/components/users/UserPinManagerModal';
 import { AddDeviceModal } from '@/components/devices/AddDeviceModal';
 
@@ -82,6 +83,10 @@ export default function DashboardPage() {
         if (!cancelled) {
           setDevicesLoading(false);
         }
+      }
+
+      if (!isAdmin && !cancelled) {
+        setErrorMessage((current) => (current?.includes('administrativos') ? null : current));
       }
 
       if (!isAdmin) {
@@ -310,7 +315,7 @@ export default function DashboardPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Olá, {user.name.split(' ')[0]}</h1>
           <p className="text-sm text-muted">Central de automação da casa</p>
         </div>
-        {!openAccess && (
+        {(!openAccess || isAdmin) && (
           <button
             type="button"
             onClick={logout}
@@ -343,15 +348,13 @@ export default function DashboardPage() {
             >
               Adicionar aparelho
             </button>
-            {!openAccess && (
-              <button
-                type="button"
-                onClick={() => setPinManagerOpen(true)}
-                className="rounded-xl border border-surface-border px-3 py-1.5 text-xs text-muted transition hover:text-foreground"
-              >
-                Gerenciar PINs
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => setPinManagerOpen(true)}
+              className="rounded-xl border border-surface-border px-3 py-1.5 text-xs text-muted transition hover:text-foreground"
+            >
+              Gerenciar PINs
+            </button>
             <button
               type="button"
               onClick={() => setTagManagerOpen(true)}
@@ -432,6 +435,8 @@ export default function DashboardPage() {
           onAddSmartThingsDevice={addSmartThingsDevice}
         />
       )}
+
+      {openAccess && !isAdmin && <AdminAccess />}
 
       <AnimatePresence>
         {errorMessage && (

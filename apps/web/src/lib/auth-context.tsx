@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import type { AuthenticatedUserDto } from '@casa/shared-types';
+import type { AuthTokensDto, AuthenticatedUserDto } from '@casa/shared-types';
 import { apiClient } from './api-client';
 
 interface AuthContextValue {
@@ -24,61 +24,74 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const [openAccess, setOpenAccess] = useState(false);
 
-  useEffect(() => {
-    async function restore() {
-      // Modo sem PIN: se a API liberar, entra direto.
-      try {
-        const tokens = await apiClient.openLogin();
-        setUser(await apiClient.me(tokens.accessToken));
-        setAccessToken(tokens.accessToken);
-        setOpenAccess(true);
-        return;
-      } catch {
-        // acesso sem PIN desligado: segue com a sessão salva
-      }
-
-      const storedAccess = localStorage.getItem(ACCESS_TOKEN_KEY);
-      if (!storedAccess) return;
-
-      try {
-        setUser(await apiClient.me(storedAccess));
-        setAccessToken(storedAccess);
-      } catch {
-        localStorage.removeItem(ACCESS_TOKEN_KEY);
-        localStorage.removeItem(REFRESH_TOKEN_KEY);
-      }
-    }
-
-    restore().finally(() => setLoading(false));
-  }, []);
-
-  // O token de acesso dura 15 minutos; no modo sem PIN ele é renovado antes disso.
-  useEffect(() => {
-    if (!openAccess) return;
-    const timer = setInterval(() => {
-      apiClient
-        .openLogin()
-        .then((tokens) => setAccessToken(tokens.accessToken))
-        .catch(() => undefined);
-    }, 10 * 60 * 1000);
-    return () => clearInterval(timer);
-  }, [openAccess]);
-
-  const login = useCallback(async (name: string, pin: string) => {
-    const tokens = await apiClient.pinLogin(name, pin);
+  const applySession = useCallback(async (tokens: AuthTokensDto) => {
     const profile = await apiClient.me(tokens.accessToken);
-    localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
-    localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
+    // Só a sessão do admin fica salva; visitante ganha uma nova a cada visita.
+    if (profile.isAdmin) {
+      localStorage.setItem(ACCESS_TOKEN_KEY, tokens.accessToken);
+      localStorage.setItem(REFRESH_TOKEN_KEY, tokens.refreshToken);
+    }
     setAccessToken(tokens.accessToken);
     setUser(profile);
   }, []);
 
-  const logout = useCallback(() => {
+  const clearStored = useCallback(() => {
     localStorage.removeItem(ACCESS_TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
+  }, []);
+
+  // Retoma a sessão do admin; sem ela, entra como visitante (se a API permitir).
+  const restore = useCallback(async () => {
+    const storedRefresh = localStorage.getItem(REFRESH_TOKEN_KEY);
+    if (storedRefresh) {
+      try {
+        await applySession(await apiClient.refresh(storedRefresh));
+        return;
+      } catch {
+        clearStored();
+      }
+    }
+
+    try {
+      await applySession(await apiClient.openLogin());
+      setOpenAccess(true);
+    } catch {
+      // acesso sem PIN desligado: cai na tela de login
+    }
+  }, [applySession, clearStored]);
+
+  useEffect(() => {
+    apiClient
+      .openLogin()
+      .then(() => setOpenAccess(true))
+      .catch(() => undefined)
+      .then(restore)
+      .finally(() => setLoading(false));
+  }, [restore]);
+
+  // O token de acesso dura 15 minutos; renova antes disso.
+  useEffect(() => {
+    if (!accessToken) return;
+    const timer = setTimeout(() => void restore(), 10 * 60 * 1000);
+    return () => clearTimeout(timer);
+  }, [accessToken, restore]);
+
+  const login = useCallback(
+    async (name: string, pin: string) => {
+      await applySession(await apiClient.pinLogin(name, pin));
+    },
+    [applySession],
+  );
+
+  const logout = useCallback(() => {
+    clearStored();
+    if (openAccess) {
+      void restore(); // volta a ser visitante
+      return;
+    }
     setAccessToken(null);
     setUser(null);
-  }, []);
+  }, [openAccess, clearStored, restore]);
 
   return (
     <AuthContext.Provider value={{ user, accessToken, loading, openAccess, login, logout }}>

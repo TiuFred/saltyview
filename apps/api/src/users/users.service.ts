@@ -80,6 +80,16 @@ export class UsersService {
     });
   }
 
+  ensureGuestAccount() {
+    const email = 'visitante@home.local';
+    return this.prisma.user.upsert({
+      where: { email },
+      update: {},
+      // Sem pinHash e com hash inválido: não dá para fazer login direto nessa conta.
+      create: { name: 'Visitante', email, passwordHash: '!' },
+    });
+  }
+
   isAdminUser(user: { email: string; name: string }): boolean {
     const adminEmail = this.config.get<string>('SEED_ADMIN_EMAIL');
     const adminName = this.config.get<string>('SEED_ADMIN_NAME');

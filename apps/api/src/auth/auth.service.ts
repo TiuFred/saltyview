@@ -92,12 +92,9 @@ export class AuthService {
       throw new ForbiddenException('Acesso sem PIN desativado');
     }
 
-    const admin = await this.usersService.findAdminUser();
-    if (!admin) {
-      throw new UnauthorizedException('Usuário não encontrado');
-    }
-
-    return this.issueTokens(this.usersService.toAuthenticatedUser(admin));
+    // Quem entra sem PIN é sempre visitante: controla os aparelhos, mas não administra.
+    const guest = await this.usersService.ensureGuestAccount();
+    return this.issueTokens(this.usersService.toAuthenticatedUser(guest));
   }
 
   issueTokens(user: AuthenticatedUserDto): AuthTokensDto {

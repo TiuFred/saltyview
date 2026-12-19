@@ -16,6 +16,7 @@ describe('AuthService', () => {
     findByEmail: jest.fn(),
     findByName: jest.fn(),
     findAdminUser: jest.fn(),
+    ensureGuestAccount: jest.fn(),
     isAdminAlias: jest.fn(),
     ensureConfiguredAdminAccount: jest.fn(),
     findById: jest.fn(),
@@ -115,10 +116,13 @@ describe('AuthService', () => {
       await expect(authService.openAccess()).rejects.toThrow('Acesso sem PIN desativado');
     });
 
-    it('emite tokens do admin quando OPEN_ACCESS=true', async () => {
+    it('emite tokens de visitante, nunca do admin, quando OPEN_ACCESS=true', async () => {
       config.get.mockReturnValueOnce('true');
-      usersService.findAdminUser.mockResolvedValueOnce(user);
-      await expect(authService.openAccess()).resolves.toHaveProperty('accessToken');
+      const guest = { id: 'guest-1', name: 'Visitante', email: 'visitante@home.local' };
+      usersService.ensureGuestAccount.mockResolvedValueOnce(guest);
+      const tokens = await authService.openAccess();
+      expect(new JwtService({}).decode(tokens.accessToken)).toMatchObject({ sub: 'guest-1' });
+      expect(usersService.findAdminUser).not.toHaveBeenCalled();
     });
   });
 
