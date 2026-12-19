@@ -86,7 +86,7 @@ export default function DashboardPage() {
       }
 
       if (!isAdmin && !cancelled) {
-        setErrorMessage((current) => (current?.includes('administrativos') ? null : current));
+        setErrorMessage((current) => (current?.startsWith('Dados administrativos') ? null : current));
       }
 
       if (!isAdmin) {
@@ -100,27 +100,36 @@ export default function DashboardPage() {
         return;
       }
 
-      try {
-        const [users, lgDevices, smartThingsDevices] = await Promise.all([
-          apiClient.listUsers(),
-          apiClient.listAvailableLgDevices(token),
-          apiClient.listAvailableSmartThingsDevices(token),
-        ]);
+      // Cada consulta é independente: se uma marca falhar, a outra continua aparecendo.
+      const [users, lgDevices, smartThingsDevices] = await Promise.allSettled([
+        apiClient.listUsers(),
+        apiClient.listAvailableLgDevices(token),
+        apiClient.listAvailableSmartThingsDevices(token),
+      ]);
 
-        if (cancelled) {
-          return;
-        }
-
-        setHouseholdUsers(users);
-        setAvailableLgDevices(lgDevices);
-        setAvailableSmartThingsDevices(smartThingsDevices);
-        setSelectedLgDeviceId((current) => current || lgDevices[0]?.id || '');
-        setSelectedSmartThingsDeviceId((current) => current || smartThingsDevices[0]?.id || '');
-      } catch {
-        if (!cancelled) {
-          setErrorMessage('Não foi possível carregar os dados administrativos.');
-        }
+      if (cancelled) {
+        return;
       }
+
+      if (users.status === 'fulfilled') {
+        setHouseholdUsers(users.value);
+      }
+      if (lgDevices.status === 'fulfilled') {
+        setAvailableLgDevices(lgDevices.value);
+        setSelectedLgDeviceId((current) => current || lgDevices.value[0]?.id || '');
+      }
+      if (smartThingsDevices.status === 'fulfilled') {
+        setAvailableSmartThingsDevices(smartThingsDevices.value);
+        setSelectedSmartThingsDeviceId((current) => current || smartThingsDevices.value[0]?.id || '');
+      }
+
+      const failed = [
+        lgDevices.status === 'rejected' ? 'LG' : null,
+        smartThingsDevices.status === 'rejected' ? 'SmartThings' : null,
+      ].filter(Boolean);
+      setErrorMessage(
+        failed.length > 0 ? `Dados administrativos: não foi possível listar os aparelhos ${failed.join(' e ')}.` : null,
+      );
     }
 
     void loadDashboardData();
